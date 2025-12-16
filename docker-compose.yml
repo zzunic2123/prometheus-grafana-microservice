@@ -5,13 +5,13 @@ services:
     build:
       context: .
       dockerfile: ./app/Dockerfile
-    container_name: sre-app
+    container_name: app
     ports:
       - "5000:5000"
 
   prometheus:
     image: prom/prometheus:latest
-    container_name: sre-prometheus
+    container_name: prometheus
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     command:
@@ -19,9 +19,29 @@ services:
     ports:
       - "9090:9090"
 
+  load-generator:
+    build:
+      context: ./loadgen
+    container_name: loadgen
+    depends_on:
+      - app
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    command:
+      - '--path.rootfs=/host'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro
+    ports:
+      - "9100:9100"
+
+
   grafana:
     image: grafana/grafana:latest
-    container_name: sre-grafana
+    container_name: grafana
     ports:
       - "3000:3000"
     depends_on:
